@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Adjustly — Policy Surface Area Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-inner">
+            <div class="brand">
+                <div class="brand-badge">A</div>
+                <span>Adjustly · Policy Surface Area</span>
+            </div>
+
+            {% set path = request.path %}
+
+            <ul>
+                {% if session.get('user_id') %}
+                    <li>
+                        <a class="nav-link {% if path == url_for('index') %}active{% endif %}"
+                           href="{{ url_for('index') }}">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-link primary {% if path == url_for('upload') %}active{% endif %}"
+                           href="{{ url_for('upload') }}">
+                            New analysis
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-link {% if path == url_for('history') %}active{% endif %}"
+                           href="{{ url_for('history') }}">
+                            History
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-link" href="{{ url_for('logout') }}">
+                            Logout
+                        </a>
+                    </li>
+                {% else %}
+                    <li>
+                        <a class="nav-link {% if path == url_for('login') %}active{% endif %}"
+                           href="{{ url_for('login') }}">
+                            Login
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-link primary {% if path == url_for('register') %}active{% endif %}"
+                           href="{{ url_for('register') }}">
+                            Sign up
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <main class="main-content">
+        {% block main %}{% endblock %}
+    </main>
+</body>
+</html>

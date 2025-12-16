@@ -1,0 +1,304 @@
+{% extends "layout.html" %}
+
+{% block main %}
+<div class="page">
+    <div class="card">
+        <div class="card-inner">
+            <h1>Analysis summary</h1>
+            <p class="page-subtitle">Snapshot of what Adjustly was able to parse from this policy text.</p>
+
+            {% set risk = analysis.risk_assessment.level | lower %}
+            <div class="pill-row">
+                <div class="risk-chip {% if risk == 'high' %}risk-high{% elif risk == 'medium' %}risk-medium{% else %}risk-low{% endif %}">
+                    <span class="risk-dot"></span>
+                    <span>{{ analysis.risk_assessment.level }} risk · {{ analysis.risk_assessment.score }}</span>
+                </div>
+                {% if analysis.event_type %}
+                <div class="pill-pill">
+                    {{ analysis.event_type | replace('_', ' ') | title }}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="metric-row">
+                <div class="metric">
+                    <div class="metric-label">Deductible</div>
+                    <div class="metric-value-strong">{{ analysis.results.deductible }}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Coverage limit</div>
+                    <div class="metric-value-strong">{{ analysis.results.coverage_limit }}</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Premium / retention</div>
+                    <div class="metric-value">
+                        {{ analysis.results.premium }}
+                        {% if analysis.results.retention and analysis.results.retention != 'Not specified' %}
+                            · {{ analysis.results.retention }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if analysis.results.building_property_limit or analysis.results.personal_property_limit %}
+            <div class="field-grid">
+                <div class="field-block">
+                    <div class="field-label">Building property limit</div>
+                    <div class="metric-value-strong">
+                        {{ analysis.results.building_property_limit or "Not specified" }}
+                    </div>
+                </div>
+                <div class="field-block">
+                    <div class="field-label">Personal property limit</div>
+                    <div class="metric-value-strong">
+                        {{ analysis.results.personal_property_limit or "Not specified" }}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="field-grid">
+                <div class="field-block">
+                    <div class="field-label">Amounts detected</div>
+                    {% if analysis.results.amounts %}
+                        <div class="badge-row">
+                            {% for amt in analysis.results.amounts %}
+                                <div class="badge">{{ amt }}</div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <span>No currency amounts were clearly parsed.</span>
+                    {% endif %}
+                </div>
+                <div class="field-block">
+                    <div class="field-label">Governing law / forum</div>
+                    <div>{{ analysis.results.governing_law }}</div>
+                    {% if analysis.results.arbitration %}
+                        <div class="badge-row" style="margin-top: 6px;">
+                            {% for clause in analysis.results.arbitration %}
+                                <div class="badge">{{ clause }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Rationale</h3>
+                <p>{{ analysis.risk_assessment.rationale }}</p>
+            </div>
+
+            {% if analysis.overview is defined %}
+            <div class="section">
+                <h3>AI overview</h3>
+
+                {% if analysis.overview.headline %}
+                    <p><strong>{{ analysis.overview.headline }}</strong></p>
+                {% endif %}
+
+                {% if analysis.overview.overall_tone %}
+                    <p class="page-subtitle">{{ analysis.overview.overall_tone }}</p>
+                {% endif %}
+
+                {% if analysis.overview.strengths %}
+                    <h4>Strengths</h4>
+                    <ul>
+                        {% for s in analysis.overview.strengths %}
+                            <li>{{ s }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                {% if analysis.overview.watchouts %}
+                    <h4>Watch-outs</h4>
+                    <ul>
+                        {% for w in analysis.overview.watchouts %}
+                            <li>{{ w }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                {% if analysis.overview.negotiation_points %}
+                    <h4>Potential negotiation points</h4>
+                    <ul>
+                        {% for n in analysis.overview.negotiation_points %}
+                            <li>{{ n }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-inner">
+            <h2>Clause-level view</h2>
+
+            <div class="section">
+                <h3>What is insured – building vs personal</h3>
+                <div class="split-grid">
+                    <div>
+                        <h4>Building property</h4>
+                        {% if analysis.results.building_covered_items %}
+                            <ul>
+                                {% for item in analysis.results.building_covered_items %}
+                                    <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="page-subtitle">No structured building coverage list surfaced from this excerpt.</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <h4>Personal property</h4>
+                        {% if analysis.results.personal_covered_items %}
+                            <ul>
+                                {% for item in analysis.results.personal_covered_items %}
+                                    <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="page-subtitle">No structured contents coverage list surfaced from this excerpt.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <h4 style="margin-top: 1.5rem;">Not insured</h4>
+                {% if analysis.results.not_insured_items %}
+                    <ul>
+                        {% for item in analysis.results.not_insured_items %}
+                            <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="page-subtitle">No explicit “not insured” section captured by regex.</p>
+                {% endif %}
+            </div>
+
+            <div class="section">
+                <h3>Coverage limits below the lowest elevated floor / basements</h3>
+                {% if analysis.results.below_floor_building_covered
+                      or analysis.results.below_floor_personal_covered
+                      or analysis.results.below_floor_not_insured %}
+                    {% if analysis.results.below_floor_building_covered %}
+                        <h4>Building – below lowest elevated floor</h4>
+                        <ul>
+                            {% for item in analysis.results.below_floor_building_covered %}
+                                <li>{{ item }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if analysis.results.below_floor_personal_covered %}
+                        <h4>Personal property – below lowest elevated floor</h4>
+                        <ul>
+                            {% for item in analysis.results.below_floor_personal_covered %}
+                                <li>{{ item }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if analysis.results.below_floor_not_insured %}
+                        <h4>Not insured in below-grade areas</h4>
+                        <ul>
+                            {% for item in analysis.results.below_floor_not_insured %}
+                                <li>{{ item }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                {% else %}
+                    <p class="page-subtitle">No explicit below-grade coverage limitation section was captured.</p>
+                {% endif %}
+            </div>
+
+            <div class="section">
+                <h3>Exclusions & carve-outs</h3>
+                {% if analysis.results.exclusions %}
+                    <ul>
+                        {% for ex in analysis.results.exclusions %}
+                            <li>{{ ex }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>No explicit exclusion language detected by the current regex.</p>
+                {% endif %}
+            </div>
+
+            <div class="section">
+                <h3>Covered vs excluded perils</h3>
+                <div class="badge-row">
+                    {% for p in analysis.results.covered_perils %}
+                        <div class="badge-soft badge">Covers {{ p }}</div>
+                    {% endfor %}
+                    {% for p in analysis.results.excluded_perils %}
+                        <div class="badge badge">{{ p }} excluded</div>
+                    {% endfor %}
+                    {% if not analysis.results.covered_perils and not analysis.results.excluded_perils %}
+                        <span class="page-subtitle">No structured peril list surfaced from this excerpt.</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Notice, proof-of-loss, deadlines</h3>
+                {% if analysis.results.notice_obligations or analysis.results.proof_of_loss or analysis.results.deadlines %}
+                    {% if analysis.results.notice_obligations %}
+                        <h4>Notice obligations</h4>
+                        <ul>
+                            {% for c in analysis.results.notice_obligations %}
+                                <li>{{ c }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if analysis.results.proof_of_loss %}
+                        <h4>Proof-of-loss</h4>
+                        <ul>
+                            {% for c in analysis.results.proof_of_loss %}
+                                <li>{{ c }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if analysis.results.deadlines %}
+                        <h4>Time triggers</h4>
+                        <div class="badge-row">
+                            {% for d in analysis.results.deadlines %}
+                                <div class="badge">{{ d }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <p>No explicit timing language captured.</p>
+                {% endif %}
+            </div>
+
+            <div class="section">
+                <h3>Cancellation / non-renewal hooks</h3>
+                {% if analysis.results.cancellation or analysis.results.nonrenewal %}
+                    {% if analysis.results.cancellation %}
+                        <h4>Cancellation</h4>
+                        <ul>
+                            {% for c in analysis.results.cancellation %}
+                                <li>{{ c }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if analysis.results.nonrenewal %}
+                        <h4>Non-renewal</h4>
+                        <ul>
+                            {% for c in analysis.results.nonrenewal %}
+                                <li>{{ c }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                {% else %}
+                    <p>No cancellation or non-renewal clauses were clearly picked up.</p>
+                {% endif %}
+            </div>
+
+            <div class="section">
+                <h3>Raw policy text</h3>
+                <pre>{{ analysis.raw_text }}</pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

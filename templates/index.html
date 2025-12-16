@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+
+{% block main %}
+<div class="page">
+    <div class="card">
+        <div class="card-inner">
+            <h1>Dashboard</h1>
+            <p class="page-subtitle">
+                See your most recent policy analyses and jump back into an excerpt.
+            </p>
+
+            <div class="actions-row">
+                <a href="{{ url_for('upload') }}" class="btn primary-btn">New analysis</a>
+            </div>
+
+            {% if analyses %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Event type</th>
+                            <th>Risk level</th>
+                            <th>Timestamp</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in analyses %}
+                        <tr>
+                            <td>{{ a.event_type }}</td>
+                            <td>{{ a.risk_level }}</td>
+                            <td>{{ a.timestamp }}</td>
+                            <td>
+                                <a href="{{ url_for('analysis_detail', analysis_id=a.id) }}" class="link">
+                                    Open
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No analyses yet. Start by uploading a policy excerpt.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

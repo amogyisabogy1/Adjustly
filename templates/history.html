@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+
+{% block main %}
+<div class="page">
+    <div class="card">
+        <div class="card-inner">
+            <h1>History</h1>
+            <p class="page-subtitle">
+                All policy excerpts you have analyzed with Adjustly.
+            </p>
+
+            {% if analyses %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Event type</th>
+                            <th>Risk level</th>
+                            <th>Timestamp</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in analyses %}
+                        <tr>
+                            <td>{{ a.event_type }}</td>
+                            <td>{{ a.risk_level }}</td>
+                            <td>{{ a.timestamp }}</td>
+                            <td>
+                                <a href="{{ url_for('analysis_detail', analysis_id=a.id) }}" class="link">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No analyses yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
